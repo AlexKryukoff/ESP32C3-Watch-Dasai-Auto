@@ -70,6 +70,7 @@ Adafruit_SH1106G display = Adafruit_SH1106G(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, 
 int h = 12, m = 0, s = 0;
 unsigned long prevMs = 0, lastH = 0, lastM = 0, accOffTime = 0, nextEventTime = 0, lastAnimMs = 0, overrideUntil = 0; 
 bool colon = true;
+static bool prevAccActive = false;
 bool isPlayingEvent = false; 
 int currentEventGif = 1, eventFrame = 0, bgFrame = 0;
 const int ANIM_FPS = 48; 
@@ -88,7 +89,20 @@ void loop() {
   unsigned long ms = millis();
 
   // 1. Читаем датчики
+  bool accActive = (digitalRead(PIN_ACC) == HIGH);
+  // 1. Читаем датчики
   bool accActive = (digitalRead(PIN_ACC) == HIGH); 
+  if (accActive && !prevAccActive) {
+  // Зажигание только что включили — сбрасываем состояние анимации
+  isPlayingEvent = false;
+  eventFrame = 0;
+  bgFrame = 0;
+  currentEventGif = 0;
+  lastAnimMs = millis();
+  nextEventTime = millis() + random(20000, 60000); // как в setup()
+   }
+  prevAccActive = accActive;
+
   float vIllum = ((analogRead(PIN_ILLUM) * 3.3) / 4095.0) * DIV_RATIO;
   bool isIllumOn = (vIllum > 9.0);
 
